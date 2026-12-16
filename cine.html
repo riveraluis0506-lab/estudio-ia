@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio Cinematográfico</title>
+<style>
+* {box-sizing:border-box}
+body {
+ background:#090e19;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:18px;
+ margin:0;
+}
+h1,h2 {color:#e8c36a}
+h1 {text-align:center}
+.panel {
+ background:#182234;
+ border:1px solid #b99a52;
+ border-radius:15px;
+ padding:18px;
+ margin:18px 0;
+}
+input,textarea,select {
+ width:100%;
+ padding:12px;
+ margin:10px 0;
+ background:#090e19;
+ color:white;
+ border:1px solid #667085;
+ border-radius:8px;
+ font-size:16px;
+}
+button {
+ background:#e8c36a;
+ color:#090e19;
+ border:0;
+ border-radius:8px;
+ padding:14px;
+ width:100%;
+ margin:6px 0;
+ font-size:16px;
+ font-weight:bold;
+}
+video {width:100%;border-radius:10px}
+a {color:#e8c36a}
+.escena {
+ background:#090e19;
+ padding:12px;
+ border-radius:8px;
+ margin:10px 0;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+</style>
+</head>
+<body>
+
+<a href="index.html">← Volver al inicio</a>
+
+<h1>🎬 ESTUDIO CINEMATOGRÁFICO</h1>
+
+<div class="panel">
+<h2>Mi proyecto</h2>
+
+<label>Nombre de la película</label>
+<input id="nombre" placeholder="Título del proyecto">
+
+<label>Duración prevista en minutos</label>
+<input id="duracion" type="number" min="1" value="15">
+
+<label>Formato cinematográfico</label>
+<select id="formato">
+<option>16:9 Horizontal</option>
+<option>9:16 Vertical</option>
+<option>21:9 Cinematográfico</option>
+<option>1:1 Cuadrado</option>
+</select>
+
+<label>Guion de la película</label>
+<textarea id="guion" rows="8" placeholder="Escribe o pega tu historia"></textarea>
+
+<button onclick="guardar()">Guardar proyecto</button>
+<p id="estado"></p>
+</div>
+
+<div class="panel">
+<h2>Organizador de escenas</h2>
+
+<input id="titulo" placeholder="Título de la escena">
+
+<textarea id="descripcion" rows="5" placeholder="Describe personajes, vestuario, lugar, iluminación y movimientos de cámara"></textarea>
+
+<button onclick="agregar()">Agregar escena</button>
+
+<div id="escenas"></div>
+</div>
+
+<div class="panel">
+<h2>Importar video</h2>
+
+<input type="file" accept="video/*" onchange="cargarVideo(this)">
+
+<video id="video" controls playsinline></video>
+</div>
+
+<div class="panel">
+<h2>Exportar proyecto</h2>
+<button onclick="exportar()">Descargar proyecto</button>
+<p>Guarda una copia de tu guion y escenas.</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let escenas = [];
+let videoURL;
+
+function datos(){
+ return {
+  nombre:$('nombre').value,
+  duracion:$('duracion').value,
+  formato:$('formato').value,
+  guion:$('guion').value,
+  escenas:escenas
+ };
+}
+
+function guardar(){
+ try {
+  localStorage.setItem('estudioCine',JSON.stringify(datos()));
+  $('estado').textContent='Proyecto guardado en este navegador.';
+ } catch(e) {
+  $('estado').textContent='No se pudo guardar. Descarga una copia.';
+ }
+}
+
+function agregar(){
+ const titulo=$('titulo').value.trim();
+ const descripcion=$('descripcion').value.trim();
+
+ if(!titulo || !descripcion){
+  alert('Completa el título y la descripción.');
+  return;
+ }
+
+ escenas.push({titulo,descripcion});
+ $('titulo').value='';
+ $('descripcion').value='';
+ mostrar();
+ guardar();
+}
+
+function mostrar(){
+ $('escenas').replaceChildren();
+
+ escenas.forEach((e,i)=>{
+  const div=document.createElement('div');
+  div.className='escena';
+
+  const texto=document.createElement('p');
+  texto.textContent='Escena '+(i+1)+': '+e.titulo+'\n'+e.descripcion;
+  div.appendChild(texto);
+
+  const boton=document.createElement('button');
+  boton.textContent='Eliminar escena';
+  boton.onclick=()=>{
+   if(confirm('¿Eliminar esta escena?')){
+    escenas.splice(i,1);
+    mostrar();
+    guardar();
+   }
+  };
+
+  div.appendChild(boton);
+  $('escenas').appendChild(div);
+ });
+}
+
+function cargarVideo(input){
+ if(!input.files.length)return;
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(input.files[0]);
+ $('video').src=videoURL;
+}
+
+function exportar(){
+ const blob=new Blob(
+  [JSON.stringify(datos(),null,2)],
+  {type:'application/json'}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='proyecto-cinematografico.json';
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+try {
+ const guardado=localStorage.getItem('estudioCine');
+ if(guardado){
+  const p=JSON.parse(guardado);
+  $('nombre').value=p.nombre||'';
+  $('duracion').value=p.duracion||15;
+  $('formato').value=p.formato||'16:9 Horizontal';
+  $('guion').value=p.guion||'';
+  escenas=Array.isArray(p.escenas)?p.escenas:[];
+  mostrar();
+ }
+} catch(e){
+ $('estado').textContent='No se pudo recuperar el proyecto.';
+}
+</script>
+
+</body>
+</html>
