@@ -1,4 +1,4 @@
- 
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,39 +7,39 @@
 <title>Estudio IA</title>
 <style>
 body {
-  background: #090e19;
-  color: white;
-  font-family: Arial, sans-serif;
-  margin: 0;
-  padding: 20px;
-  text-align: center;
+ background:#090e19;
+ color:white;
+ font-family:Arial,sans-serif;
+ margin:0;
+ padding:20px;
+ text-align:center;
 }
 h1 {
-  color: #e8c36a;
+ color:#e8c36a;
 }
 .modulo {
-  background: #182234;
-  border: 1px solid #b99a52;
-  border-radius: 15px;
-  padding: 25px 15px;
-  margin: 20px 0;
+ background:#182234;
+ border:1px solid #b99a52;
+ border-radius:15px;
+ padding:25px 15px;
+ margin:20px 0;
 }
 button {
-  background: #e8c36a;
-  color: #090e19;
-  border: none;
-  border-radius: 10px;
-  padding: 15px;
-  width: 100%;
-  font-size: 17px;
-  font-weight: bold;
-  cursor: pointer;
+ background:#e8c36a;
+ color:#090e19;
+ border:none;
+ border-radius:10px;
+ padding:15px;
+ width:100%;
+ font-size:17px;
+ font-weight:bold;
+ cursor:pointer;
 }
 #contenido {
-  background: #182234;
-  border-radius: 15px;
-  padding: 20px;
-  margin-top: 20px;
+ background:#182234;
+ border-radius:15px;
+ padding:20px;
+ margin-top:20px;
 }
 </style>
 </head>
@@ -51,7 +51,7 @@ button {
 <div class="modulo">
 <h2>🎬 Estudio cinematográfico</h2>
 <p>Películas, escenas, personajes y videos de larga duración.</p>
-<button onclick="abrir('cine')">Entrar al estudio</button>
+<button onclick="location.href='cine.html'">Entrar al estudio</button>
 </div>
 
 <div class="modulo">
@@ -72,21 +72,17 @@ Selecciona un estudio para comenzar.
 
 <script>
 function abrir(modulo) {
-  const contenido = document.getElementById('contenido');
+ const contenido=document.getElementById('contenido');
 
-  if (modulo === 'cine') {
-    contenido.innerHTML = '<h2>Estudio cinematográfico</h2><p>Módulo en desarrollo.</p>';
-  }
+ if(modulo==='musica'){
+ contenido.innerHTML='<h2>Estudio musical</h2><p>Módulo en desarrollo.</p>';
+ }
 
-  if (modulo === 'musica') {
-    contenido.innerHTML = '<h2>Estudio musical</h2><p>Módulo en desarrollo.</p>';
-  }
+ if(modulo==='hebreo'){
+ contenido.innerHTML='<h2>Estudio de las Escrituras</h2><p dir="rtl">𐤉𐤄𐤅𐤄</p><h1 dir="rtl">יהוה</h1><p>YAHWEH</p><p>10 + 5 + 6 + 5 = 26</p>';
+ }
 
-  if (modulo === 'hebreo') {
-    contenido.innerHTML = '<h2>Estudio de las Escrituras</h2><p>𐤉𐤄𐤅𐤄</p><h1 dir="rtl">יהוה</h1><p>YAHWEH</p><p>10 + 5 + 6 + 5 = 26</p>';
-  }
-
-  contenido.scrollIntoView({behavior: 'smooth'});
+ contenido.scrollIntoView({behavior:'smooth'});
 }
 </script>
 
