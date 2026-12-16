@@ -308,5 +308,340 @@ function detener(){
 }
 </script>
 
+<div class="panel" id="panelExportar">
+<h2>🎥 Exportar película</h2>
+
+<p>Resolución del video</p>
+<select id="calidadVideo" style="width:100%;padding:12px">
+<option value="480">480p - Básica</option>
+<option value="720" selected>720p - HD</option>
+<option value="1080">1080p - Full HD</option>
+</select>
+
+<button id="botonExportar" onclick="exportarPelicula()">
+Exportar película
+</button>
+
+<button id="botonCancelar" onclick="cancelarExportacion()" disabled>
+Cancelar exportación
+</button>
+
+<progress id="progresoVideo" value="0" max="100"
+style="width:100%"></progress>
+
+<p id="estadoExportacion">Listo para exportar.</p>
+
+<canvas id="lienzoExportacion"
+style="width:100%;background:black"></canvas>
+
+</div>
+
+<script>
+let exportando=false;
+let cancelarVideo=false;
+
+function cancelarExportacion(){
+ cancelarVideo=true;
+}
+
+async function exportarPelicula(){
+
+ if(exportando)return;
+
+ if(!clips.length){
+  alert('Primero agrega escenas.');
+  return;
+ }
+
+ if(!window.MediaRecorder ||
+ !HTMLCanvasElement.prototype.captureStream){
+  alert('Este navegador no admite la exportación.');
+  return;
+ }
+
+ detener();
+
+ exportando=true;
+ cancelarVideo=false;
+
+ const estado=$('estadoExportacion');
+ const progreso=$('progresoVideo');
+ const canvas=$('lienzoExportacion');
+ const ctx=canvas.getContext('2d');
+
+ const alto=Number($('calidadVideo').value);
+ canvas.height=alto;
+ canvas.width=Math.round(alto*16/9/2)*2;
+
+ const escenasExportar=clips.map(c=>({...c}));
+ const duracionTotal=escenasExportar.reduce(
+ (a,c)=>a+c.duracion,0);
+
+ let grabador;
+ let flujo;
+ let contextoAudio;
+ let video;
+ let sonido;
+ let destino;
+ let fragmentos=[];
+ let transcurrido=0;
+ let controles=[];
+
+ function dibujar(elemento){
+  const w=elemento.videoWidth||elemento.naturalWidth;
+  const h=elemento.videoHeight||elemento.naturalHeight;
+
+  ctx.fillStyle='black';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  if(!w||!h)return;
+
+  const escala=Math.min(canvas.width/w,canvas.height/h);
+  const ancho=w*escala;
+  const altura=h*escala;
+
+  ctx.drawImage(elemento,
+  (canvas.width-ancho)/2,
+  (canvas.height-altura)/2,
+  ancho,altura);
+ }
+
+ try{
+
+  controles=Array.from(
+   document.querySelectorAll('button,input,select')
+  ).map(e=>({e,disabled:e.disabled}));
+
+  controles.forEach(c=>c.e.disabled=true);
+  $('botonCancelar').disabled=false;
+
+  progreso.value=0;
+  estado.textContent='Preparando película...';
+
+  const AudioContexto=window.AudioContext||
+  window.webkitAudioContext;
+
+  contextoAudio=new AudioContexto();
+  await contextoAudio.resume();
+
+  destino=contextoAudio.createMediaStreamDestination();
+
+  video=document.createElement('video');
+  video.playsInline=true;
+  video.preload='auto';
+
+  const fuenteVideo=
+  contextoAudio.createMediaElementSource(video);
+
+  fuenteVideo.connect(destino);
+
+  if(audioURL){
+   sonido=new Audio();
+   sonido.src=audioURL;
+
+   const fuenteMusica=
+   contextoAudio.createMediaElementSource(sonido);
+
+   const volumen=contextoAudio.createGain();
+   volumen.gain.value=$('audio').volume;
+
+   fuenteMusica.connect(volumen);
+   volumen.connect(destino);
+  }
+
+  ctx.fillStyle='black';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  flujo=canvas.captureStream(30);
+
+  destino.stream.getAudioTracks().forEach(
+   pista=>flujo.addTrack(pista)
+  );
+
+  const formatos=[
+   'video/webm;codecs=vp9,opus',
+   'video/webm;codecs=vp8,opus',
+   'video/webm',
+   'video/mp4'
+  ];
+
+  const formato=formatos.find(
+   f=>MediaRecorder.isTypeSupported(f)
+  );
+
+  if(!formato){
+   throw new Error('Formato no compatible.');
+  }
+
+  grabador=new MediaRecorder(flujo,{
+   mimeType:formato,
+   videoBitsPerSecond:2500000,
+   audioBitsPerSecond:128000
+  });
+
+  const finalizado=new Promise((resolve,reject)=>{
+   grabador.ondataavailable=e=>{
+    if(e.data.size)fragmentos.push(e.data);
+   };
+   grabador.onstop=resolve;
+   grabador.onerror=()=>reject(
+    new Error('Error durante la grabación.')
+   );
+  });
+
+  finalizado.catch(()=>{});
+
+  for(let i=0;i<escenasExportar.length;i++){
+
+   if(cancelarVideo)break;
+
+   const c=escenasExportar[i];
+
+   estado.textContent='Procesando escena '+(i+1)+
+   ' de '+escenasExportar.length;
+
+   let elemento;
+
+   if(c.tipo==='imagen'){
+
+    elemento=new Image();
+
+    await new Promise((resolve,reject)=>{
+     elemento.onload=resolve;
+     elemento.onerror=()=>reject(
+      new Error('No se pudo abrir una imagen.')
+     );
+     elemento.src=c.url;
+    });
+
+   }else{
+
+    await new Promise((resolve,reject)=>{
+     video.onloadeddata=resolve;
+     video.onerror=()=>reject(
+      new Error('No se pudo abrir un video.')
+     );
+     video.src=c.url;
+     video.load();
+    });
+
+    elemento=video;
+   }
+
+   if(cancelarVideo)break;
+
+   dibujar(elemento);
+
+   if(grabador.state==='inactive'&&i===0){
+    grabador.start(1000);
+    if(sonido)await sonido.play();
+   }else if(grabador.state==='paused'){
+    grabador.resume();
+    if(sonido&&!sonido.ended)await sonido.play();
+   }
+
+   if(c.tipo==='video')await video.play();
+
+   const inicio=performance.now();
+
+   await new Promise(resolve=>{
+
+    function fotograma(ahora){
+
+     const segundos=(ahora-inicio)/1000;
+
+     dibujar(elemento);
+
+     progreso.value=Math.min(100,
+      (transcurrido+segundos)/duracionTotal*100
+     );
+
+     if(cancelarVideo||
+     (c.tipo==='video'&&video.ended)||
+     segundos>=c.duracion){
+      resolve();
+      return;
+     }
+
+     requestAnimationFrame(fotograma);
+    }
+
+    requestAnimationFrame(fotograma);
+   });
+
+   video.pause();
+   transcurrido+=c.duracion;
+
+   if(sonido)sonido.pause();
+
+   if(grabador.state==='recording'){
+    grabador.pause();
+   }
+  }
+
+  if(grabador.state!=='inactive'){
+   grabador.stop();
+   await finalizado;
+  }
+
+  if(cancelarVideo){
+   estado.textContent='Exportación cancelada.';
+   return;
+  }
+
+  const tipo=grabador.mimeType||formato;
+  const archivo=new Blob(fragmentos,{type:tipo});
+
+  if(!archivo.size){
+   throw new Error('El archivo está vacío.');
+  }
+
+  const enlace=document.createElement('a');
+  const url=URL.createObjectURL(archivo);
+
+  enlace.href=url;
+  enlace.download='Mi-pelicula.'+
+  (tipo.includes('mp4')?'mp4':'webm');
+
+  enlace.textContent='Descargar película terminada';
+  enlace.style.display='block';
+  enlace.style.padding='15px';
+
+  estado.replaceChildren(enlace);
+  enlace.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),600000);
+
+  progreso.value=100;
+
+ }catch(error){
+
+  estado.textContent='Error: '+error.message;
+
+ }finally{
+
+  if(video)video.pause();
+  if(sonido)sonido.pause();
+
+  if(grabador&&grabador.state!=='inactive'){
+   grabador.stop();
+  }
+
+  if(flujo){
+   flujo.getTracks().forEach(p=>p.stop());
+  }
+
+  if(contextoAudio){
+   await contextoAudio.close().catch(()=>{});
+  }
+
+  controles.forEach(c=>c.e.disabled=c.disabled);
+
+  $('botonCancelar').disabled=true;
+  exportando=false;
+ }
+}
+</script>
+
 </body>
 </html>
