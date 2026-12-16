@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor cinematográfico</title>
+<style>
+*{box-sizing:border-box}
+body{
+ background:#090e19;
+ color:white;
+ font-family:Arial,sans-serif;
+ margin:0;
+ padding:16px;
+}
+h1,h2,a{color:#e8c36a}
+h1{text-align:center}
+.panel{
+ background:#182234;
+ border:1px solid #b99a52;
+ border-radius:15px;
+ padding:16px;
+ margin:16px 0;
+}
+button{
+ background:#e8c36a;
+ color:#090e19;
+ border:0;
+ border-radius:8px;
+ padding:12px;
+ margin:5px 0;
+ font-size:16px;
+ font-weight:bold;
+ width:100%;
+}
+input{
+ width:100%;
+ margin:10px 0;
+ font-size:16px;
+}
+video,img{
+ width:100%;
+ max-height:380px;
+ object-fit:contain;
+ background:black;
+ border-radius:10px;
+}
+audio{width:100%}
+.clip{
+ background:#090e19;
+ border:1px solid #667085;
+ padding:12px;
+ border-radius:10px;
+ margin:10px 0;
+ overflow-wrap:anywhere;
+}
+.acciones{
+ display:flex;
+ gap:6px;
+}
+.acciones button{flex:1}
+</style>
+</head>
+<body>
+
+<a href="cine.html">← Volver al estudio cinematográfico</a>
+
+<h1>🎬 EDITOR AUDIOVISUAL</h1>
+
+<div class="panel">
+<h2>Importar escenas</h2>
+<p>Selecciona videos e imágenes de tu celular.</p>
+<input type="file" id="archivos" accept="video/*,image/*" multiple>
+<button onclick="importar()">Agregar a la línea de tiempo</button>
+</div>
+
+<div class="panel">
+<h2>Banda sonora</h2>
+<input type="file" accept="audio/*" onchange="musica(this)">
+<audio id="audio" controls></audio>
+<p>Volumen de música</p>
+<input type="range" min="0" max="100" value="70"
+oninput="document.getElementById('audio').volume=this.value/100">
+</div>
+
+<div class="panel">
+<h2>Vista previa</h2>
+<video id="video" playsinline controls hidden></video>
+<img id="imagen" hidden>
+<p id="actual">Ninguna escena seleccionada.</p>
+<button onclick="reproducir()">▶ Reproducir proyecto</button>
+<button onclick="detener()">■ Detener reproducción</button>
+</div>
+
+<div class="panel">
+<h2>Línea de tiempo</h2>
+<p id="total">Duración total: 00:00</p>
+<div id="lista"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let clips=[];
+let posicion=0;
+let activo=false;
+let reloj;
+let audioURL;
+
+function tiempo(s){
+ s=Math.floor(s||0);
+ return Math.floor(s/60)+':'+
+ String(s%60).padStart(2,'0');
+}
+
+async function importar(){
+ detener();
+ for(const archivo of $('archivos').files){
+  const url=URL.createObjectURL(archivo);
+  const tipo=archivo.type.startsWith('video/')
+  ?'video':'imagen';
+
+  let duracion=5;
+
+  if(tipo==='video'){
+   duracion=await new Promise(resolve=>{
+    const v=document.createElement('video');
+    v.preload='metadata';
+    v.onloadedmetadata=()=>resolve(
+     Number.isFinite(v.duration)?v.duration:0
+    );
+    v.onerror=()=>resolve(0);
+    v.src=url;
+   });
+
+   if(!duracion){
+    URL.revokeObjectURL(url);
+    alert('No se pudo abrir '+archivo.name);
+    continue;
+   }
+  }
+
+  clips.push({
+   nombre:archivo.name,
+   url,tipo,duracion
+  });
+ }
+ $('archivos').value='';
+ mostrar();
+}
+
+function mostrar(){
+ $('lista').replaceChildren();
+
+ clips.forEach((c,i)=>{
+  const div=document.createElement('div');
+  div.className='clip';
+
+  const texto=document.createElement('p');
+  texto.textContent=(i+1)+'. '+c.nombre+
+  ' — '+tiempo(c.duracion);
+  div.appendChild(texto);
+
+  if(c.tipo==='imagen'){
+   const segundos=document.createElement('input');
+   segundos.type='number';
+   segundos.min=1;
+   segundos.max=3600;
+   segundos.value=c.duracion;
+   segundos.setAttribute('aria-label','Duración en segundos');
+   segundos.onchange=()=>{
+    detener();
+    c.duracion=Math.min(3600,
+    Math.max(1,Number(segundos.value)||5));
+    mostrar();
+   };
+   div.append('Duración de imagen en segundos');
+   div.appendChild(segundos);
+  }
+
+  const acciones=document.createElement('div');
+  acciones.className='acciones';
+
+  const botones=[
+   ['↑',()=>mover(i,-1)],
+   ['↓',()=>mover(i,1)],
+   ['Ver',()=>{detener();ver(i)}],
+   ['Borrar',()=>eliminar(i)]
+  ];
+
+  botones.forEach(([nombre,fn])=>{
+   const b=document.createElement('button');
+   b.textContent=nombre;
+   b.onclick=fn;
+   acciones.appendChild(b);
+  });
+
+  div.appendChild(acciones);
+  $('lista').appendChild(div);
+ });
+
+ $('total').textContent='Duración total: '+
+ tiempo(clips.reduce((a,c)=>a+c.duracion,0));
+}
+
+function mover(i,d){
+ detener();
+ const j=i+d;
+ if(j<0||j>=clips.length)return;
+ [clips[i],clips[j]]=[clips[j],clips[i]];
+ mostrar();
+}
+
+function eliminar(i){
+ if(!confirm('¿Eliminar esta escena de la línea de tiempo?'))return;
+ detener();
+ $('video').removeAttribute('src');
+ $('video').load();
+ $('imagen').removeAttribute('src');
+ $('video').hidden=true;
+ $('imagen').hidden=true;
+ $('actual').textContent='Ninguna escena seleccionada.';
+ URL.revokeObjectURL(clips[i].url);
+ clips.splice(i,1);
+ mostrar();
+}
+
+function musica(input){
+ if(!input.files.length)return;
+ detener();
+ if(audioURL)URL.revokeObjectURL(audioURL);
+ audioURL=URL.createObjectURL(input.files[0]);
+ $('audio').src=audioURL;
+ $('audio').volume=0.7;
+}
+
+function ver(i){
+ const c=clips[i];
+ if(!c)return;
+ $('video').pause();
+ $('video').hidden=c.tipo!=='video';
+ $('imagen').hidden=c.tipo!=='imagen';
+ $('actual').textContent='Escena '+(i+1)+': '+c.nombre;
+
+ if(c.tipo==='video'){
+  $('video').src=c.url;
+ }else{
+  $('imagen').src=c.url;
+ }
+}
+
+function reproducir(){
+ if(!clips.length){
+  alert('Primero agrega escenas.');
+  return;
+ }
+ detener();
+ activo=true;
+ posicion=0;
+
+ if(audioURL){
+  $('audio').currentTime=0;
+  $('audio').play().catch(()=>{});
+ }
+
+ siguiente();
+}
+
+function siguiente(){
+ if(!activo)return;
+ if(posicion>=clips.length){
+  detener();
+  $('actual').textContent='Reproducción finalizada.';
+  return;
+ }
+
+ ver(posicion);
+ const c=clips[posicion];
+
+ if(c.tipo==='video'){
+  $('video').onended=()=>{
+   if(activo){
+    posicion++;
+    siguiente();
+   }
+  };
+
+  $('video').play().catch(()=>{
+   detener();
+   alert('No se pudo reproducir el video.');
+  });
+ }else{
+  reloj=setTimeout(()=>{
+   if(activo){
+    posicion++;
+    siguiente();
+   }
+  },c.duracion*1000);
+ }
+}
+
+function detener(){
+ activo=false;
+ clearTimeout(reloj);
+ $('video').onended=null;
+ $('video').pause();
+ $('audio').pause();
+}
+</script>
+
+</body>
+</html>
