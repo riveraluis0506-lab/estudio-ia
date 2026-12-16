@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador cinematográfico IA</title>
+<style>
+*{box-sizing:border-box}
+body{
+background:#080f1e;
+color:white;
+font-family:Arial,sans-serif;
+margin:0;
+padding:18px;
+}
+h1,h2{color:#e8c36a}
+.panel{
+background:#142033;
+padding:18px;
+border-radius:15px;
+margin-bottom:18px;
+border:1px solid #344155;
+}
+textarea,select,input{
+width:100%;
+padding:13px;
+margin:10px 0 18px;
+background:#080f1e;
+color:white;
+border:1px solid #64748b;
+border-radius:8px;
+font-size:16px;
+}
+textarea{min-height:130px}
+button{
+width:100%;
+padding:15px;
+background:#e8c36a;
+color:#080f1e;
+font-size:16px;
+font-weight:bold;
+border:0;
+border-radius:9px;
+margin:6px 0;
+}
+.secundario{
+background:#26364d;
+color:white;
+}
+#resultado{
+min-height:180px;
+background:#080f1e;
+border:1px dashed #64748b;
+border-radius:10px;
+padding:15px;
+text-align:center;
+}
+#resultado img{
+width:100%;
+border-radius:8px;
+}
+#instruccion{
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+text-align:left;
+}
+</style>
+</head>
+<body>
+
+<h1>ESTUDIO IA</h1>
+<h2>Generador cinematográfico</h2>
+
+<button class="secundario"
+onclick="location.href='cine.html'">
+Volver al estudio cinematográfico
+</button>
+
+<div class="panel">
+<h2>Crear escena</h2>
+
+<label>Descripción de la escena</label>
+<textarea id="descripcion"
+placeholder="Describe el paisaje, los personajes y la acción..."></textarea>
+
+<label>Personaje principal</label>
+<textarea id="personaje"
+placeholder="Describe el rostro, vestimenta y características del personaje..."></textarea>
+
+<label>Estilo visual</label>
+<select id="estilo">
+<option>Cinematográfico realista</option>
+<option>Bíblico histórico</option>
+<option>Épico cinematográfico</option>
+<option>Documental histórico</option>
+<option>Fantasía realista</option>
+<option>Animación 3D</option>
+</select>
+
+<label>Formato de imagen</label>
+<select id="formato">
+<option>16:9 Horizontal cinematográfico</option>
+<option>9:16 Vertical</option>
+<option>1:1 Cuadrado</option>
+<option>21:9 Pantalla panorámica</option>
+</select>
+
+<label>Iluminación</label>
+<select id="luz">
+<option>Natural cinematográfica</option>
+<option>Amanecer</option>
+<option>Atardecer dorado</option>
+<option>Nocturna</option>
+<option>Dramática</option>
+<option>Luz celestial</option>
+</select>
+
+<label>Ángulo de cámara</label>
+<select id="camara">
+<option>Plano general</option>
+<option>Primer plano</option>
+<option>Plano medio</option>
+<option>Vista aérea</option>
+<option>Plano panorámico</option>
+<option>Contrapicado</option>
+</select>
+
+<button onclick="preparar()">
+Preparar escena IA
+</button>
+</div>
+
+<div class="panel">
+<h2>Instrucción cinematográfica</h2>
+<div id="instruccion">
+Aquí aparecerá la instrucción preparada.
+</div>
+
+<button onclick="copiar()">
+Copiar instrucción
+</button>
+
+<p id="estado" role="status">
+Motor de generación IA pendiente de conexión.
+</p>
+</div>
+
+<div class="panel">
+<h2>Vista previa de imagen</h2>
+
+<div id="resultado">
+Aquí aparecerá la imagen importada.
+</div>
+
+<input type="file" id="archivo"
+accept="image/*">
+
+<button class="secundario"
+onclick="location.href='editor.html'">
+Abrir editor audiovisual
+</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let instruccion = "";
+let imagenURL = null;
+
+function preparar(){
+
+const descripcion = $("descripcion").value.trim();
+
+if(!descripcion){
+alert("Escribe una descripción de la escena.");
+return;
+}
+
+instruccion = [
+"Escena: " + descripcion,
+"Personaje: " + ($("personaje").value.trim() || "No especificado"),
+"Estilo: " + $("estilo").value,
+"Formato: " + $("formato").value,
+"Iluminación: " + $("luz").value,
+"Cámara: " + $("camara").value,
+"Alta calidad visual, detalles realistas y composición cinematográfica."
+].join("\n");
+
+$("instruccion").textContent = instruccion;
+
+$("estado").textContent =
+"Instrucción preparada. Motor IA pendiente de conexión.";
+
+}
+
+async function copiar(){
+
+if(!instruccion){
+alert("Primero prepara la escena.");
+return;
+}
+
+try{
+await navigator.clipboard.writeText(instruccion);
+$("estado").textContent = "Instrucción copiada.";
+}catch(error){
+$("estado").textContent =
+"No se pudo copiar automáticamente. Selecciona el texto.";
+}
+
+}
+
+$("archivo").addEventListener("change",function(){
+
+const archivo = this.files[0];
+
+if(!archivo)return;
+
+if(imagenURL)URL.revokeObjectURL(imagenURL);
+
+imagenURL = URL.createObjectURL(archivo);
+
+const imagen = document.createElement("img");
+
+imagen.src = imagenURL;
+imagen.alt = "Vista previa cinematográfica";
+
+$("resultado").replaceChildren(imagen);
+
+});
+
+</script>
+
+</body>
+</html>
